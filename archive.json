@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-19T00:15:13.645483+00:00",
+  "timestamp": "2026-11-22T00:15:34.379006+00:00",
   "repo": "altanai/draft-altanai-moq-relay-diagnostics",
   "labels": [
     {
@@ -54,6 +54,148 @@
       "color": "ffffff"
     }
   ],
-  "issues": [],
-  "pulls": []
+  "issues": [
+    {
+      "number": 1,
+      "id": "I_kwDOVyUffc8AAAABg5lUJw",
+      "title": "Describe relay-to-relay and relay-to-provider flows",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/issues/1",
+      "state": "OPEN",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "The operator diagnostics section lists what a relay can measure. Add a short subsection and a diagram showing how those observations reach a service provider's collector, directly or through another MOQT relay.\n\n- [ ] Show both paths: relay \u2192 provider collector, and relay \u2192 intermediate relay \u2192 provider collector. Label who publishes, forwards or caches, and subscribes or fetches in each path.\n- [ ] Distinguish a relay's own operational measurements from logs or metrics it carries on behalf of another resource. State what an intermediate relay can report from its own observations.\n- [ ] Show where authorization is enforced and give an example of what a tenant operator can receive versus what requires fleet-level access. Keep the subscriber's request-scoped diagnostic view separate from the operator feed.\n- [ ] Describe how the paths fit the existing MoQ Logging and MoQ Metrics proposals. Use the provider collector as an example of a MOQT subscriber that does not act as a relay.\n\nReferences: [MoQ Logging \u00a73](https://datatracker.ietf.org/doc/html/draft-jennings-moq-log-04#section-3) and [MoQ Metrics \u00a73](https://datatracker.ietf.org/doc/html/draft-jennings-moq-metrics-03#section-3).",
+      "createdAt": "2026-11-20T01:35:41Z",
+      "updatedAt": "2026-11-20T01:35:41Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 2,
+      "id": "I_kwDOVyUffc8AAAABg5mY3Q",
+      "title": "Define request binding and support correlation",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/issues/2",
+      "state": "OPEN",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Describe how a relay ties a diagnostic to one authorized client request and how an operator can match a subscriber's support report to that relay's records.\n\n- [ ] Define which session and request context the relay uses to look up a diagnostic. Cover active and recently ended requests, retries, reconnects, and expired state.\n- [ ] Describe an opaque, short-lived support reference the subscriber can share with an operator. Specify who can resolve it, what it can resolve to, and when it expires.\n- [ ] Include a worked example with a stalled subscription. Show the client report, the corresponding relay observation, and the operator's result when the reference has expired or falls outside their authorized scope.\n\nCapture the lifecycle and access rules in the draft so the same example can be used to compare candidate diagnostic exchanges.",
+      "createdAt": "2026-11-20T01:37:04Z",
+      "updatedAt": "2026-11-20T01:37:04Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 3,
+      "id": "I_kwDOVyUffc8AAAABg5m1PQ",
+      "title": "Show a tenant-scoped export to analytics",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/issues/3",
+      "state": "OPEN",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Add a worked example showing how a service provider's collector correlates a subscriber's stall report with the relay observations it is authorized to see, then exports a tenant-scoped record to an analytics system.\n\n- [ ] Show the client and relay inputs, the authorized join, and a sample record an operator can query. Use the support reference from #2 to explain how the records match.\n- [ ] Identify which fields the collector keeps, drops, or aggregates before export. Show what happens when matching relay data is unavailable or falls outside the tenant's scope.\n- [ ] Describe which roles can query the exported record, where tenant isolation is enforced, and how retention and auditing apply.\n- [ ] Illustrate the flow with ClickHouse as one possible destination. Keep the export example applicable to other analytics backends.\n\nRelated: #1 (relay and provider collection paths).",
+      "createdAt": "2026-11-20T01:37:38Z",
+      "updatedAt": "2026-11-20T01:37:38Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 4,
+      "id": "I_kwDOVyUffc8AAAABg5tu5Q",
+      "title": "Define diagnostics terminology and clarify \u201cprovider\u201d",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/issues/4",
+      "state": "OPEN",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Add a terminology section so readers can tell what \u201cdiagnostics\u201d means in this draft and which actors generate, forward, or consume the information.\n\nTwo questions to answer: Where did we get the term \u201cdiagnostics\u201d? When we say \u201cprovider,\u201d do we mean the MOQT publisher, the relay operator, or the service operator collecting the data?\n\n- [ ] Trace \u201cdiagnostics\u201d to [moq-transport issue #1692](https://github.com/moq-wg/moq-transport/issues/1692), which asks how a client can get diagnostic data from a relay. Define the term in this draft using a concrete example: a relay reports what it observed while handling a subscriber\u2019s stalled request.\n- [ ] Define or reference the MOQT roles (publisher, subscriber, relay) and explain the operational roles used here (relay operator, service operator, tenant operator, and telemetry collector). An organization may fill more than one role. Name the role it is performing in each example.\n- [ ] Review each use of \u201cprovider\u201d in the text and diagrams. Use \u201cpublisher\u201d when referring to the party publishing a track, and name the specific operator or collector when referring to operations or analytics. Make clear which actor can see the subscriber\u2019s request diagnostics and which can see broader relay telemetry.\n\nApply the terminology consistently in the subscriber and operator examples.",
+      "createdAt": "2026-11-20T01:47:38Z",
+      "updatedAt": "2026-11-20T01:47:38Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 6,
+      "id": "I_kwDOVyUffc8AAAABhFvufw",
+      "title": "Rename the draft to Relay Diagnostics for Media over QUIC Transport (MOQT)",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/issues/6",
+      "state": "CLOSED",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Change the display title of [draft-altanai-moq-relay-diagnostics](https://datatracker.ietf.org/doc/html/draft-altanai-moq-relay-diagnostics) from **Client-Visible Relay Diagnostics for Media over QUIC Transport (MOQT)** to **Relay Diagnostics for Media over QUIC Transport (MOQT)**. The shorter title covers both diagnostics for subscribers and telemetry for operators.\n\n- [ ] Update the title in the Internet-Draft source and the README heading.\n- [ ] Keep the existing draft identifier, filename, and abbreviated title so the next revision stays in the same Datatracker series.",
+      "createdAt": "2026-11-20T16:36:50Z",
+      "updatedAt": "2026-11-20T19:33:16Z",
+      "closedAt": "2026-11-20T19:33:16Z",
+      "comments": []
+    }
+  ],
+  "pulls": [
+    {
+      "number": 5,
+      "id": "PR_kwDOVyUffc8AAAABQj7ciA",
+      "title": "Define MOQT relay diagnostics terminology",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/pull/5",
+      "state": "MERGED",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "altanai"
+      ],
+      "labels": [],
+      "body": "for #4.\r\n\r\n- Trace \u201cdiagnostics\u201d to moq-wg/moq-transport#1692 and define what a relay can report about a stalled subscription.\r\n- Define the MOQT transport roles and the operational roles used in this draft. Name the service operator, relay operator, tenant operator, and telemetry collector where the examples rely on them.\r\n",
+      "createdAt": "2026-11-20T02:02:12Z",
+      "updatedAt": "2026-11-20T02:15:56Z",
+      "baseRepository": "altanai/draft-altanai-moq-relay-diagnostics",
+      "baseRefName": "main",
+      "baseRefOid": "6ba0ee6052b10740c84f783bc4b55e435c9570bb",
+      "headRepository": "altanai/draft-altanai-moq-relay-diagnostics",
+      "headRefName": "issue-4-clarify-diagnostics-terminology",
+      "headRefOid": "e8a213730c2006f679fa9ff88e521a5dea92b028",
+      "closedAt": "2026-11-20T02:15:56Z",
+      "mergedAt": "2026-11-20T02:15:56Z",
+      "mergedBy": "altanai",
+      "mergeCommit": {
+        "oid": "13adde2703f2d70481b22dfa6b0def0085f89a8b"
+      },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 7,
+      "id": "PR_kwDOVyUffc8AAAABQt6e2g",
+      "title": "Rename the MOQT relay diagnostics draft",
+      "url": "https://github.com/altanai/draft-altanai-moq-relay-diagnostics/pull/7",
+      "state": "MERGED",
+      "author": "altanai",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "altanai"
+      ],
+      "labels": [],
+      "body": "Closes #6.\n\nSet the draft title and README heading to **Relay Diagnostics for Media over QUIC Transport (MOQT)**. Keep `draft-altanai-moq-relay-diagnostics` as the document identifier for the next revision.\n\n`git diff --check` passed.",
+      "createdAt": "2026-11-20T16:37:30Z",
+      "updatedAt": "2026-11-20T19:33:15Z",
+      "baseRepository": "altanai/draft-altanai-moq-relay-diagnostics",
+      "baseRefName": "main",
+      "baseRefOid": "9222ec100f647170f1de287376bac3c9c2104736",
+      "headRepository": "altanai/draft-altanai-moq-relay-diagnostics",
+      "headRefName": "issue-6-rename-relay-diagnostics",
+      "headRefOid": "f0d2e83b5b5c2fe11b309eb241bd353fb1557140",
+      "closedAt": "2026-11-20T19:33:15Z",
+      "mergedAt": "2026-11-20T19:33:14Z",
+      "mergedBy": "altanai",
+      "mergeCommit": {
+        "oid": "d071c7d0e1f9fc448ad28b8b7917b7cc6dcc4c52"
+      },
+      "comments": [],
+      "reviews": []
+    }
+  ]
 }
