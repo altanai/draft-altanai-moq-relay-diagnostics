@@ -32,6 +32,15 @@ informative:
       org: "IETF MOQ WG"
     date: 2026
     target: "https://datatracker.ietf.org/doc/draft-ietf-moq-transport/"
+  MoQAnalytics:
+    title: "Metrics and Analytics Delivery for Media over QUIC Transport"
+    author:
+      -
+        name: "G. Marzot"
+      -
+        name: "A. Bisht"
+    date: 2026
+    target: "https://github.com/gmarzot/draft-marzot-moq-client-analytics"
   MoQMetrics:
     title: "Metrics over MOQT"
     author:
@@ -64,7 +73,7 @@ This document collects use cases and requirements for exposing a limited, relay-
 
 Related operator examples describe capacity and incident observations within a separately authorized administrative scope. They motivate correlation with existing metrics and logging systems without defining a relay management API.
 
-The goal is diagnostics that are actionable at runtime and interoperable across implementations, not a general-purpose telemetry channel within MOQT. Information intended primarily for offline analysis remains the province of logging and observability systems such as qlog. This document defines the problem space and the design constraints; a concrete wire format is left to a follow-on document once the working group has settled on an approach.
+The goal is diagnostics that are actionable at runtime and interoperable across implementations, not a general-purpose telemetry channel within MOQT. The document distinguishes raw metrics, aggregated analytics exported periodically, and diagnostics used for targeted troubleshooting, and complements separate work on delivering MOQT metrics and analytics. It illustrates how a relay diagnostic can be paired with a subscriber's analytics to narrow where delivery stopped. Information intended primarily for offline analysis remains the province of logging and observability systems such as qlog. This document defines the problem space and the design constraints; a concrete wire format is left to a follow-on document once the working group has settled on an approach.
 
 --- middle
 
@@ -79,6 +88,8 @@ degraded or has failed.
 The term "diagnostics" comes from [Issue1692], which asks how a client can
 get diagnostic data from a relay. Discussion following IETF 126 helped
 shape the use cases and requirements for any future wire format.
+{{terminology}} distinguishes diagnostics from metrics and analytics,
+consistent with [MoQAnalytics].
 
 ## Note to Readers
 
@@ -89,15 +100,55 @@ protocol elements. Comments are welcome on the MOQ working group mailing list.
 
 {::boilerplate bcp14-tagged}
 
-## Terminology
+## Terminology {#terminology}
 
-A **client-visible relay diagnostic** is a limited report of what one relay
-observed or did while handling a particular request. For example, when a
-subscription stalls, the relay may report that it handed Objects to its
-outgoing transport for that subscription. Whether those Objects reached the
-subscriber or why playback stalled may remain unknown. This document uses
-**operator telemetry** for the metrics, logs, and traces used to understand
-relay or service behavior within an authorized administrative scope.
+This document uses three terms for the information that MOQT endpoints and
+relays produce about delivery. The terms differ in granularity, scope, and
+collection pattern rather than in encoding, and the same underlying
+measurement can feed periodic analytics and also appear in a targeted
+diagnostic. **Telemetry** is the collective term for all three.
+
+Metric:
+: A raw, low-level quantitative measurement, such as a counter, gauge, or
+  timestamp, generated directly by a MOQT endpoint or relay to reflect
+  instantaneous protocol or transport state.
+
+Analytics:
+: Contextualized, derived, or aggregated telemetry, such as bucketed
+  distributions, session summaries, or Quality of Experience (QoE)
+  indicators, formatted for periodic export to external observability
+  systems.
+
+Diagnostics:
+: Detailed, stateful, or event-level trace data, such as protocol state
+  transitions, per-object drop reasons, or packet-level logs, intended for
+  targeted troubleshooting and root-cause analysis rather than continuous
+  fleet-wide collection.
+
+These terms align with [MoQAnalytics], which defines MOQT metric sets, a
+Metric Report format, and the delivery of reports as Objects on analytics
+tracks. The counter and gauge members of its metric sets are metrics in the
+sense used here. Its histograms, aggregated metric sets, and Metric Reports
+delivered periodically to a collector are analytics. [MoQAnalytics] leaves
+event traces and protocol debugging to qlog [QLOG]; those are diagnostics.
+
+This document addresses one part of diagnostics: what a relay can disclose to
+an authorized client about that client's own request. A
+**client-visible relay diagnostic** is a limited, request-scoped report of
+what one relay observed or did while handling a particular request. Its
+purpose is diagnostic, since it is targeted, produced on demand, and about one
+request, but it deliberately lacks the detail of a trace. The relay derives a
+minimized summary from its own state, which can include a few metrics
+attributed to the request, rather than disclosing the underlying trace data.
+For example, when a subscription stalls, the relay may report that it handed
+Objects to its outgoing transport for that subscription. Whether those Objects
+reached the subscriber or why playback stalled may remain unknown.
+
+**Operator telemetry** is the metrics, analytics, and diagnostics that
+operators use to understand relay or service behavior within an authorized
+administrative scope. Capacity monitoring across a fleet relies mainly on
+metrics and analytics; detailed diagnostics are retrieved for a bounded
+incident.
 
 The transport roles follow [MoQTransport].
 
@@ -115,8 +166,11 @@ This document uses the following operational roles.
 * A **tenant operator** administers delivery for a tenant and can see the
   observations authorized for that tenant.
 * A **telemetry collector** is a system that receives or retrieves metrics,
-  logs, or traces for an operator. When it subscribes to a MOQT telemetry
-  Track, it acts as a subscriber for that Track.
+  analytics, or diagnostics for an operator. For metrics and analytics, it
+  corresponds to a Collector in [MoQAnalytics], and the endpoint or relay
+  producing the telemetry corresponds to a Reporter. When it subscribes to a
+  MOQT Track that carries telemetry, such as an analytics track, it acts as a
+  subscriber for that Track.
 
 An organization can fill several of these roles. For example, a service
 operator can run relays and publish content. Each role has its own scope of
@@ -170,8 +224,9 @@ summary for the subscriber's own request or a short-lived correlation value
 can help the service operator match the report to the relay's handling of that
 request. The value should be short-lived and refer only to the event, while
 the subscriber's access remains limited to its own request. More detailed
-logs may be available to the service operator through a separately
-authorized observability system.
+diagnostics, such as relay logs, may be available to the service operator
+through a separately authorized observability system. {{pairing}} describes
+one way to match the report with the subscriber's own analytics.
 
 ## Learning Whether Diagnostics Are Available
 
@@ -181,12 +236,15 @@ it should reveal only the feature category needed for interoperability. It
 should not fingerprint a relay implementation or disclose deployment
 topology.
 
-# Illustrative Diagnostic Observations
+# Illustrative Diagnostic Observations {#request-metrics}
 
 The following proposed metrics describe one client's existing, authorized
-request. Their names and semantics are starting points for discussion, not
-standardized MOQT fields, mandatory measurements, or a selected wire format.
-Counter and Gauge have the numeric meanings described in [MoQMetrics]. A relay
+request. They are metrics in the sense of {{terminology}}, but a relay
+discloses them on demand inside a client-visible relay diagnostic rather than
+exporting them periodically as analytics. Their names and semantics are
+starting points for discussion, not standardized MOQT fields, mandatory
+measurements, or a selected wire format. Counter and Gauge have the numeric
+meanings described in [MoQMetrics] and [MoQAnalytics]. A relay
 would disclose a metric only when it can attribute the observation to that
 request using bounded local state and its disclosure policy permits access.
 
@@ -267,19 +325,21 @@ Reports exclude cache-hit status, topology, relay-wide load, and other users'
 activity. Query rates, processing, response size, and retention need limits;
 producing a measurement must not initiate upstream retrieval or subscriptions.
 The working group would need to agree these semantics, precision metadata,
-authorization and request binding, and any mapping to [MoQMetrics] before
-implementations could claim interoperability.
+authorization and request binding, and any mapping to [MoQAnalytics] or
+[MoQMetrics] before implementations could claim interoperability.
 
-# Operator Diagnostics at Operational Scale
+# Operator Telemetry at Operational Scale {#operator-telemetry}
 
-Relay operators use operational measurements to assess capacity and behavior
-across the relays they run. Service operators use authorized observations to
-assess service health and correlate user reports with local delivery events.
-The metrics below illustrate those administrative views. A telemetry
-collector can use [MoQMetrics] data, [MoQLog] records, [QLOG] traces, or
-deployment observability data within its authorized collection scope.
+Relay operators use metrics, and analytics derived from them, to assess
+capacity and behavior across the relays they run. Service operators use
+authorized analytics to assess service health, and retrieve diagnostics to
+correlate user reports with local delivery events. The metrics below
+illustrate those administrative views. A telemetry collector can receive
+them as [MoQAnalytics] Metric Reports or [MoQMetrics] data, and can use
+[MoQLog] records, [QLOG] traces, or deployment observability data as
+diagnostics within its authorized collection scope.
 
-| Suggested operator observation | Operational use and measurement scope |
+| Suggested operator metric | Operational use and measurement scope |
 | --- | --- |
 | `relay_active_sessions` | Current established MOQT sessions at one relay; helps identify connection load and changes during draining. |
 | `relay_active_subscriptions` | Current established subscriptions at that relay; counts local subscription instances, not unique viewers or end-to-end subscriptions. |
@@ -300,8 +360,9 @@ the quality experienced by every viewer.
 
 ## Aggregation and Access Boundaries
 
-Every operator sample needs an administrative scope, collection interval or
-capture time, freshness, and coverage. Counters have local measurement
+Fleet analytics are built by aggregating per-relay metrics. Every operator
+sample needs an administrative scope, collection interval or capture time,
+freshness, and coverage. Counters have local measurement
 epochs; rates or window deltas are calculated per relay before aggregation
 so restarts are not mistaken for traffic changes. Gauges are combined only
 across disjoint scopes with compatible meanings. Fleet reports disclose
@@ -316,16 +377,95 @@ inventory, or another tenant's activity needs separate permission. Collector
 access, retention, and incident correlation need auditing and access controls.
 Labels use bounded categories such as request type and outcome, avoiding
 tokens, user identifiers, full content names, or arbitrary peer addresses.
-Detailed logs or traces are retrieved only for an authorized, bounded
-incident context, with sensitive fields minimized. These operational views
-are not returned through an ordinary client's private diagnostic view.
+Diagnostics such as detailed logs or traces are retrieved only for an
+authorized, bounded incident context, with sensitive fields minimized. These
+operational views are not returned through an ordinary client's
+client-visible relay diagnostic.
+
+# Pairing with Subscriber Analytics {#pairing}
+
+A client-visible relay diagnostic describes how one relay handled a request.
+The subscriber's own metrics, and any analytics it exports under
+[MoQAnalytics], describe the same request from the receiving end. Neither
+view alone locates a stall, but together they can narrow it to a part of the
+path. This section illustrates how the two views combine; it defines no
+protocol elements.
+
+## Comparing Relay and Subscriber Counts
+
+A subscriber measures the Objects it receives, for example as
+`objectsReceived` in an `inbound-track` metric set of [MoQAnalytics]. A relay
+diagnostic can report `request_objects_observed_total`,
+`request_objects_forwarded_total`, and `request_queued_objects` for the same
+request ({{request-metrics}}). Comparing how these values change over the
+same interval suggests where progress stopped:
+
+* If the relay's observed count is not increasing, the relay has not accepted
+  new Objects for the request. The cause can lie upstream of the relay, at
+  the publisher, or in the relay's own policy, and the diagnostic need not
+  say which.
+* If the observed count increases but the forwarded count does not, Objects
+  are accumulating or being discarded at the relay. A rising queue Gauge
+  suggests they are waiting for transport handoff, which can reflect
+  congestion or flow control on the subscriber's connection as well as relay
+  scheduling. A flat queue suggests they expired or were discarded.
+* If the forwarded count increases but the subscriber's received count does
+  not, the delay or loss is likely on the last hop, in the transport at
+  either end, or in the subscriber itself.
+* If both counts increase together but playback still stalls, the cause is
+  more likely in the subscriber's media or playback layer, which the
+  `inbound-media` and `playback` metric sets of [MoQAnalytics] describe.
+
+These comparisons indicate where to look; they do not establish a cause.
+Objects in flight make the forwarded count lead the received count briefly,
+so a persistent divergence is meaningful and a momentary one is not.
+
+The counts are comparable only when their definitions match:
+
+* Scope: the relay counts per request, whereas an `inbound-track` set counts
+  per track on one session. The two coincide only when a single request
+  delivers that track on the session. Otherwise the subscriber needs a
+  request-scoped count; the `subscription` metric set of [MoQAnalytics]
+  identifies a request by its request ID but has no object counters.
+* Object identity: the relay counts each distinct, complete Object at most
+  once per epoch. [MoQAnalytics] counts duplicates separately, and whether
+  its received count includes duplicates or incomplete Objects would need to
+  match the relay's rule.
+* Resets: changes are computed within one relay measurement epoch and one
+  subscriber metric set `id`, since a change in either marks a counter reset.
+* Timing: the two sides sample at different times with independent clocks,
+  so only changes over overlapping intervals are compared, never absolute
+  totals. Computing a change needs two relay samples from the same epoch,
+  which counts against the relay's query rate limits.
+
+## Correlating at a Collector
+
+When a subscriber reports a problem, a service operator may combine the
+subscriber's exported analytics with the relay's own records. If the
+subscriber included the CORRELATION_ID Setup Option of [MoQAnalytics] when
+establishing the session, both endpoints report the same value in their
+`session` metric sets. A telemetry collector can then join the subscriber's
+Metric Reports, the relay's metric sets, and any diagnostic the relay
+produced for a request on that session. The request ID, carried in the
+subscriber's `subscription` set, identifies the request within the session.
+This makes the CORRELATION_ID one candidate for the short-lived correlation
+value in the operator-assisted incident use case.
+
+The join happens at a collector under the operator's authorization, not at
+the client. The client sees only its own measurements and its own diagnostic.
+A relay reads a subscriber's Metric Reports only when it is operated by or on
+behalf of the party that requested them, as [MoQAnalytics] requires. The
+CORRELATION_ID is generated randomly for each session and is not derived from
+a user or device identifier, so it does not link a subscriber's sessions to
+one another. It still links records within a session, so the retention and
+access controls in {{operator-telemetry}} apply to the joined data.
 
 # Requirements
 
 These requirements describe design goals for a future mechanism. They do not
 specify MOQT messages or require relays to expose operational information.
 Requirements to identify an individual request or report from one relay apply
-to the client-visible view. Operator aggregates instead identify their
+to the client-visible view. Operator analytics instead identify their
 administrative scope, contributing relays, coverage, and freshness as
 described above; they retain the applicable access and resource limits.
 
@@ -428,20 +568,51 @@ use cases and privacy model.
 # Relationship to Other Work
 
 This work concerns request-scoped explanations that can help an endpoint make
-a runtime decision or help a user report a problem. It is not a general
-metrics format, a relay management API, or a logging protocol.
+a runtime decision or help a user report a problem. It is not a metrics or
+analytics format, a relay management API, or a logging protocol.
+
+This document is aligned with [MoQAnalytics], which defines MOQT metric sets,
+a Metric Report data model with JSON and CBOR encodings, and delivery of
+reports on analytics tracks, including reverse-path delivery to relays and
+aggregation at them. In the terms of {{terminology}}, [MoQAnalytics] covers
+metrics and analytics, and this document covers client-visible diagnostics.
+[MoQAnalytics] leaves per-object delivery feedback out of scope and describes
+qlog as better suited to event traces and protocol debugging; both remain
+diagnostics in the sense used here.
+
+The two documents share conventions. A value that cannot be measured is
+omitted rather than reported as zero, and a counter reset begins a new
+measurement scope across which samples are not subtracted. [MoQAnalytics]
+signals a reset with a new metric set identifier, whereas this document uses
+a measurement epoch. The request-scoped metrics in {{request-metrics}} could
+be carried as additional members of the `subscription` metric set of
+[MoQAnalytics], which already identifies one subscription by its request ID
+and state. Reusing that data model would not change the audience or
+authorization: [MoQAnalytics] reports flow from a reporter to a collector
+acting for the party that requested them, whereas a client-visible relay
+diagnostic flows from a relay to the client whose request it describes.
+
+Several operator metrics in {{operator-telemetry}} overlap with members of the
+`relay` and `requests` metric sets of [MoQAnalytics], including active
+sessions, active subscriptions, cached payload bytes, and request outcomes.
+Where they overlap, a future revision would reuse those member definitions and
+export names rather than define parallel ones; the names used here are
+placeholders. {{pairing}} describes how a client-visible relay diagnostic
+pairs with subscriber analytics, including correlation through the
+CORRELATION_ID Setup Option of [MoQAnalytics].
 
 [MoQMetrics] provides a numeric data model, live subscriptions, and retrieval
 of cached measurements. Its Counter and Gauge types are candidates for the
-observations illustrated here. The proposed request semantics, attribution,
+metrics illustrated here. The proposed request semantics, attribution,
 and disclosure rules would need an agreed mapping, including naming and
 authorization, rather than a competing metrics transport.
 
 [MoQLog] provides structured operational logging over MOQT, while [QLOG]
 provides event representations useful for protocol analysis and incident
-correlation. Existing metrics, logs, and traces can support either audience
-when authorized. The operator examples here motivate reuse of those systems;
-they do not define a replacement collector, dashboard, or management API.
+correlation. These diagnostics, together with existing metrics and
+analytics, can support either audience when authorized. The operator
+examples here motivate reuse of those systems; they do not define a
+replacement collector, dashboard, or management API.
 
 The following are out of scope: exposing a relay's complete internal state;
 distributing network-wide or cross-tenant telemetry to ordinary clients;
