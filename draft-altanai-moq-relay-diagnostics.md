@@ -339,6 +339,48 @@ them as [MoQAnalytics] Metric Reports or [MoQMetrics] data, and can use
 [MoQLog] records, [QLOG] traces, or deployment observability data as
 diagnostics within its authorized collection scope.
 
+## Collection Paths {#collection-paths}
+
+The following figure shows how operator analytics leave the relays, and how
+that path differs from a client-visible relay diagnostic. Media Objects move
+left to right. Analytics and diagnostics move on separate paths under
+separate authorization.
+
+~~~~~
+  (a) Operator analytics collection ([MoQAnalytics])
+
+                         +------------------------+
+                         |  Telemetry Collector   |
+                         |  (aggregate, retain,   |
+                         |   incident join)       |
+                         +-----^------^------^----+
+                               |      |      |
+                  Metric       |      |      | Metric
+                  Reports      |      |      | Reports
+                  (relay)      |      |      | (subscriber)
+                               |      |      |
+  Publisher ---- Objects ----> Relay A -- Objects --> Relay B -- Objects --> Subscriber
+
+
+  (b) Client-visible relay diagnostic (this document)
+
+  Subscriber ---- diagnostic query ----------------> Relay B
+  Subscriber <--- request-scoped summary ----------- Relay B
+~~~~~
+{: #fig-collection-paths title="Operator analytics collection and client-visible diagnostics"}
+
+Each relay acts as a Reporter in the sense of [MoQAnalytics] when it publishes
+Metric Reports for its own sessions, subscriptions, queues, and cache. A
+telemetry collector receives those reports within an authorized administrative
+scope, aggregates them into fleet analytics, and may also receive the
+subscriber's Metric Reports. The join of those inputs for one session is
+described in {{pairing}}.
+
+A client-visible relay diagnostic is not that collection path. It is a
+request-scoped summary from one relay to the client whose request it
+describes, produced on demand rather than exported periodically. Ordinary
+clients do not receive the operator metrics in this section.
+
 | Suggested operator metric | Operational use and measurement scope |
 | --- | --- |
 | `relay_active_sessions` | Current established MOQT sessions at one relay; helps identify connection load and changes during draining. |
@@ -452,7 +494,8 @@ This makes the CORRELATION_ID one candidate for the short-lived correlation
 value in the operator-assisted incident use case.
 
 The join happens at a collector under the operator's authorization, not at
-the client. The client sees only its own measurements and its own diagnostic.
+the client, as shown in {{fig-collection-paths}}(a). The client sees only
+its own measurements and its own diagnostic ({{fig-collection-paths}}(b)).
 A relay reads a subscriber's Metric Reports only when it is operated by or on
 behalf of the party that requested them, as [MoQAnalytics] requires. The
 CORRELATION_ID is generated randomly for each session and is not derived from
