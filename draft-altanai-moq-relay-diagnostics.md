@@ -341,13 +341,14 @@ diagnostics within its authorized collection scope.
 
 ## Collection Paths {#collection-paths}
 
-The following figure shows how operator analytics leave the relays, and how
-that path differs from a client-visible relay diagnostic. Media Objects move
-left to right. Analytics and diagnostics move on separate paths under
-separate authorization.
+The following figure shows the two collection paths this document covers:
+operator analytics from relays (and optionally subscribers) to a telemetry
+collector, and an on-demand diagnostic between a subscriber and its relay.
+Media Objects move left to right. Analytics and diagnostics move on separate
+paths under separate authorization.
 
 ~~~~~
-  (a) Operator analytics collection ([MoQAnalytics])
+  (a) Operator analytics collection
 
                          +------------------------+
                          |  Telemetry Collector   |
@@ -362,24 +363,25 @@ separate authorization.
   Publisher ---- Objects ----> Relay A -- Objects --> Relay B -- Objects --> Subscriber
 
 
-  (b) Client-visible relay diagnostic (this document)
+  (b) On-demand diagnostic path
 
   Subscriber ---- diagnostic query ----------------> Relay B
   Subscriber <--- request-scoped summary ----------- Relay B
 ~~~~~
-{: #fig-collection-paths title="Operator analytics collection and client-visible diagnostics"}
+{: #fig-collection-paths title="Operator analytics collection and on-demand diagnostics"}
 
-Each relay acts as a Reporter in the sense of [MoQAnalytics] when it publishes
-Metric Reports for its own sessions, subscriptions, queues, and cache. A
-telemetry collector receives those reports within an authorized administrative
-scope, aggregates them into fleet analytics, and may also receive the
+Path (a) is in scope for this document: the operator metrics below, their
+aggregation into fleet analytics, and the authorization boundaries for a
+telemetry collector. Delivery of those metrics as Metric Reports on analytics
+tracks can reuse [MoQAnalytics]; a relay publishing such reports acts as a
+Reporter in that draft's sense. The collector may also receive the
 subscriber's Metric Reports. The join of those inputs for one session is
 described in {{pairing}}.
 
-A client-visible relay diagnostic is not that collection path. It is a
-request-scoped summary from one relay to the client whose request it
-describes, produced on demand rather than exported periodically. Ordinary
-clients do not receive the operator metrics in this section.
+Path (b) is the client-visible relay diagnostic: a request-scoped summary
+from one relay to the client whose request it describes, produced on demand
+rather than exported periodically. Ordinary clients do not receive the
+operator metrics on path (a).
 
 | Suggested operator metric | Operational use and measurement scope |
 | --- | --- |
@@ -610,18 +612,21 @@ use cases and privacy model.
 
 # Relationship to Other Work
 
-This work concerns request-scoped explanations that can help an endpoint make
-a runtime decision or help a user report a problem. It is not a metrics or
-analytics format, a relay management API, or a logging protocol.
+This work covers the two paths in {{fig-collection-paths}}: operator
+analytics collection from relays, and request-scoped explanations that can
+help an endpoint make a runtime decision or help a user report a problem. It
+is not a replacement metrics encoding, a relay management API, or a logging
+protocol.
 
 This document is aligned with [MoQAnalytics], which defines MOQT metric sets,
 a Metric Report data model with JSON and CBOR encodings, and delivery of
 reports on analytics tracks, including reverse-path delivery to relays and
-aggregation at them. In the terms of {{terminology}}, [MoQAnalytics] covers
-metrics and analytics, and this document covers client-visible diagnostics.
-[MoQAnalytics] leaves per-object delivery feedback out of scope and describes
-qlog as better suited to event traces and protocol debugging; both remain
-diagnostics in the sense used here.
+aggregation at them. In the terms of {{terminology}}, both documents address
+metrics and analytics; this document also defines the on-demand diagnostic
+path and the operator metrics, aggregation rules, and disclosure boundaries
+for relays. [MoQAnalytics] leaves per-object delivery feedback out of scope
+and describes qlog as better suited to event traces and protocol debugging;
+both remain diagnostics in the sense used here.
 
 The two documents share conventions. A value that cannot be measured is
 omitted rather than reported as zero, and a counter reset begins a new
