@@ -22,17 +22,17 @@
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.10.1
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.7
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-altanai-moq-relay-diagnostics.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1642,15 +1642,16 @@ diagnostics within its authorized collection scope.<a href="#section-5-1" class=
         <h3 id="name-collection-paths">
 <a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-collection-paths" class="section-name selfRef">Collection Paths</a>
         </h3>
-<p id="section-5.1-1">The following figure shows how operator analytics leave the relays, and how
-that path differs from a client-visible relay diagnostic. Media Objects move
-left to right. Analytics and diagnostics move on separate paths under
-separate authorization.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-1">The following figure shows the two collection paths this document covers:
+operator analytics from relays (and optionally subscribers) to a telemetry
+collector, and an on-demand diagnostic between a subscriber and its relay.
+Media Objects move left to right. Analytics and diagnostics move on separate
+paths under separate authorization.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
 <span id="name-operator-analytics-collecti"></span><div id="fig-collection-paths">
 <figure id="figure-1">
           <div class="alignLeft art-text artwork" id="section-5.1-2.1">
 <pre>
-  (a) Operator analytics collection ([MoQAnalytics])
+  (a) Operator analytics collection
 
                          +------------------------+
                          |  Telemetry Collector   |
@@ -1665,26 +1666,27 @@ separate authorization.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
   Publisher ---- Objects ----&gt; Relay A -- Objects --&gt; Relay B -- Objects --&gt; Subscriber
 
 
-  (b) Client-visible relay diagnostic (this document)
+  (b) On-demand diagnostic path
 
   Subscriber ---- diagnostic query ----------------&gt; Relay B
   Subscriber &lt;--- request-scoped summary ----------- Relay B
 </pre>
 </div>
 <figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
-<a href="#name-operator-analytics-collecti" class="selfRef">Operator analytics collection and client-visible diagnostics</a>
+<a href="#name-operator-analytics-collecti" class="selfRef">Operator analytics collection and on-demand diagnostics</a>
           </figcaption></figure>
 </div>
-<p id="section-5.1-3">Each relay acts as a Reporter in the sense of <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span> when it publishes
-Metric Reports for its own sessions, subscriptions, queues, and cache. A
-telemetry collector receives those reports within an authorized administrative
-scope, aggregates them into fleet analytics, and may also receive the
+<p id="section-5.1-3">Path (a) is in scope for this document: the operator metrics below, their
+aggregation into fleet analytics, and the authorization boundaries for a
+telemetry collector. Delivery of those metrics as Metric Reports on analytics
+tracks can reuse <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span>; a relay publishing such reports acts as a
+Reporter in that draft's sense. The collector may also receive the
 subscriber's Metric Reports. The join of those inputs for one session is
 described in <a href="#pairing" class="auto internal xref">Section 6</a>.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
-<p id="section-5.1-4">A client-visible relay diagnostic is not that collection path. It is a
-request-scoped summary from one relay to the client whose request it
-describes, produced on demand rather than exported periodically. Ordinary
-clients do not receive the operator metrics in this section.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-4">Path (b) is the client-visible relay diagnostic: a request-scoped summary
+from one relay to the client whose request it describes, produced on demand
+rather than exported periodically. Ordinary clients do not receive the
+operator metrics on path (a).<a href="#section-5.1-4" class="pilcrow">¶</a></p>
 <table class="center" id="table-2">
           <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
 <thead>
@@ -2067,17 +2069,20 @@ use cases and privacy model.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
       <h2 id="name-relationship-to-other-work">
 <a href="#section-9" class="section-number selfRef">9. </a><a href="#name-relationship-to-other-work" class="section-name selfRef">Relationship to Other Work</a>
       </h2>
-<p id="section-9-1">This work concerns request-scoped explanations that can help an endpoint make
-a runtime decision or help a user report a problem. It is not a metrics or
-analytics format, a relay management API, or a logging protocol.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-1">This work covers the two paths in <a href="#fig-collection-paths" class="auto internal xref">Figure 1</a>: operator
+analytics collection from relays, and request-scoped explanations that can
+help an endpoint make a runtime decision or help a user report a problem. It
+is not a replacement metrics encoding, a relay management API, or a logging
+protocol.<a href="#section-9-1" class="pilcrow">¶</a></p>
 <p id="section-9-2">This document is aligned with <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span>, which defines MOQT metric sets,
 a Metric Report data model with JSON and CBOR encodings, and delivery of
 reports on analytics tracks, including reverse-path delivery to relays and
-aggregation at them. In the terms of <a href="#terminology" class="auto internal xref">Section 1.3</a>, <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span> covers
-metrics and analytics, and this document covers client-visible diagnostics.
-<span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span> leaves per-object delivery feedback out of scope and describes
-qlog as better suited to event traces and protocol debugging; both remain
-diagnostics in the sense used here.<a href="#section-9-2" class="pilcrow">¶</a></p>
+aggregation at them. In the terms of <a href="#terminology" class="auto internal xref">Section 1.3</a>, both documents address
+metrics and analytics; this document also defines the on-demand diagnostic
+path and the operator metrics, aggregation rules, and disclosure boundaries
+for relays. <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span> leaves per-object delivery feedback out of scope
+and describes qlog as better suited to event traces and protocol debugging;
+both remain diagnostics in the sense used here.<a href="#section-9-2" class="pilcrow">¶</a></p>
 <p id="section-9-3">The two documents share conventions. A value that cannot be measured is
 omitted rather than reported as zero, and a counter reset begins a new
 measurement scope across which samples are not subtracted. <span>[<a href="#MoQAnalytics" class="cite xref">MoQAnalytics</a>]</span>
