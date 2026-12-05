@@ -18,7 +18,7 @@
 /versioned/
 Gemfile.lock
 archive.json
-draft-altanai-moq-relay-diagnostics.xml
+draft-altanai-moq-relay-analytics.xml
 package-lock.json
 report.xml
 !requirements.txt
