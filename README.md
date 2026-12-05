@@ -4,10 +4,10 @@
 
 This is the working area for the individual Internet-Draft, "Relay Diagnostics for Media over QUIC Transport (MOQT)".
 
-* [Editor's Copy](https://altanai.github.io/draft-altanai-moq-relay-diagnostics/#go.draft-altanai-moq-relay-diagnostics.html)
-* [Datatracker Page](https://datatracker.ietf.org/doc/draft-altanai-moq-relay-diagnostics)
-* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-altanai-moq-relay-diagnostics)
-* [Compare Editor's Copy to Individual Draft](https://altanai.github.io/draft-altanai-moq-relay-diagnostics/#go.draft-altanai-moq-relay-diagnostics.diff)
+* [Editor's Copy](https://altanai.github.io/draft-altanai-moq-relay-diagnostics/#go.draft-altanai-moq-relay-analytics.html)
+* [Datatracker Page](https://datatracker.ietf.org/doc/draft-altanai-moq-relay-analytics)
+* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-altanai-moq-relay-analytics)
+* [Compare Editor's Copy to Individual Draft](https://altanai.github.io/draft-altanai-moq-relay-diagnostics/#go.draft-altanai-moq-relay-analytics.diff)
 
 
 ## Contributing

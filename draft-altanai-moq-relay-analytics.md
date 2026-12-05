@@ -2,7 +2,7 @@
 title: "Relay Diagnostics for Media over QUIC Transport (MOQT)"
 abbrev: "MOQT Relay Diagnostics"
 category: info
-docname: draft-altanai-moq-relay-diagnostics-latest
+docname: draft-altanai-moq-relay-analytics-latest
 submissiontype: IETF
 date: 2026-11-18
 consensus: false
