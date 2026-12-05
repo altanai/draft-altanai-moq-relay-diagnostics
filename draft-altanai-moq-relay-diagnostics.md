@@ -20,6 +20,10 @@ author:
     fullname: "Altanai Bisht"
     organization: "Cisco"
     email: "altanai@outlook.com"
+  -
+    fullname: "Giovanni Marzot"
+    organization: "Oracle"
+    email: "giovanni.marzot@oracle.com"
 
 normative:
   RFC2119:
